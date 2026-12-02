@@ -1,0 +1,618 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><title>우리 집 점검표</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
+<style>
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#fff;overflow:hidden;overscroll-behavior:none}
+
+/* 앱은 보이는 화면 전체를 쓴다. --vv-h/--vv-top은 화면 키보드가 올라왔을 때 스크립트가 맞춘다 */
+.app{--ink:#000;--sub:#4f4f4f;--hair:#d6d6d6;--warn:#c4161c;--f:"Gowun Batang","AppleMyungjo","Batang","바탕",serif;position:fixed;left:0;top:var(--vv-top,0px);width:100%;height:var(--vv-h,100%);display:grid;grid-template-columns:clamp(284px,39vw,520px) minmax(0,1fr);background:#fff;color:var(--ink);color-scheme:light;font:15px/1.45 var(--f);word-break:keep-all;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.app button,.app input,.app select{font:inherit;color:inherit}
+.app button{min-height:44px;padding:0 8px;border:0;border-radius:0;background:none;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.app button:disabled{cursor:default;text-decoration:none;color:var(--sub)}
+.app :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.app input:not([type=checkbox]){min-height:44px;min-width:0;padding:0 10px;border:1px solid var(--ink);border-radius:0;background:#fff;font-size:16px}
+.app .solid{background:var(--ink);color:#fff;font-weight:700;text-decoration:none;padding:0 16px}
+.app .line{border:1.5px solid var(--ink);font-weight:700;text-decoration:none;padding:0 14px}
+
+/* 도면 */
+.plan{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0;padding:max(4px,env(safe-area-inset-top)) 12px 12px max(16px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;gap:10px;min-height:44px}
+.top *{white-space:nowrap}
+#today{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+#home{max-width:55%;overflow:hidden;text-overflow:ellipsis;text-decoration:none;text-align:left;font-size:16px;font-weight:700;padding:0 4px}
+#home:not(:disabled)::after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 3px 9px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#home[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:-1px}
+#home:disabled{color:var(--ink)}
+#viewToggle{flex:none;margin-left:auto;font-size:14px}
+.cv{min-width:0;min-height:0}
+#board{display:block;width:100%;height:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer}
+#board text{pointer-events:none}.plan-ink{pointer-events:none}
+.app #board:focus-visible{outline-offset:-2px}
+.roomChoice:focus-visible{outline:none}.roomChoice:focus-visible polygon{stroke-dasharray:7 5}
+
+/* 점검표 */
+#panel{min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-left:1px solid var(--ink);padding:max(4px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) 18px}
+.ph{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 10px;border-bottom:3px double var(--ink)}
+.ph h2{margin:0;font-size:22px;line-height:44px;overflow-wrap:anywhere}
+.ph h2 small{margin-left:8px;font-size:15px;font-weight:400}
+.sort{display:flex}
+.app .sort button{padding:0 7px;font-size:13.5px;color:var(--sub);text-decoration:none;white-space:nowrap}
+.app .sort [aria-checked=true]{color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px}
+.th,#panel article{display:grid;grid-template-columns:minmax(0,1fr) auto 70px}
+.th{font-size:13px;color:var(--sub);border-bottom:1px solid var(--ink)}
+.th span{padding:5px 0}.th span+span{text-align:center;border-left:1px solid var(--hair)}.th .w3{width:174px}.th span:last-child{border-left-color:var(--ink)}
+#panel article{border-bottom:1px solid var(--ink)}
+.left{display:grid;align-content:center;min-width:0;padding:3px 6px 3px 0}
+.app .check-row{display:grid;align-content:center;gap:2px;width:100%;min-width:0;text-align:left;padding:2px 0;line-height:1.35;text-decoration:none}
+.check-summary{display:flex;align-items:baseline;min-width:0;white-space:nowrap}
+.check-summary strong{font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.check-age{font-size:13px;color:var(--sub);flex:none;white-space:pre;font-variant-numeric:tabular-nums}
+.alarm{margin:0;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.alarm.due{color:var(--warn);font-weight:700}
+.check-row .alarm{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.reminder-ink{width:1.12em;height:1.12em;display:inline-block;vertical-align:-.17em;margin-right:.28em}
+.cells{display:flex}
+.cell{display:grid;place-content:center;width:58px;border-left:1px solid var(--hair);text-align:center;font-size:12.5px;line-height:1.3;color:var(--sub)}
+.cell b{display:block;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+.app .stamp{display:grid;place-items:center;min-height:62px;padding:0;border-left:1px solid var(--ink);text-decoration:none}
+.app .stamp:focus-visible{outline-offset:-4px}
+.stamp i{display:grid;place-content:center;width:52px;height:52px;border:1.5px dashed #8f8f8f;border-radius:50%;font-style:normal;font-size:13px;color:var(--sub);line-height:1.15}
+.stamp[aria-pressed=true] i{border:2.5px solid var(--warn);color:var(--warn);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;transform:rotate(-9deg)}
+.stamp i small{display:block;font-size:11px}
+
+/* 펼친 항목: 메뉴 한 줄(44px) + 내용 한 줄(44px). 어떤 메뉴를 열어도 높이가 같고 안쪽 스크롤이 없다 */
+.compact-detail{grid-column:1/-1;display:grid;gap:0;min-width:0;padding:0 0 0 8px;border-top:1px dotted var(--hair);--detail-control:44px}
+.detail-name{padding:8px 0 0;overflow-wrap:anywhere}
+.detail-actions{display:flex;align-items:center;min-width:0;gap:clamp(4px,1.2vw,12px)}
+.app .detail-actions button{position:relative;display:inline-flex;align-items:center;gap:3px;flex:none;height:var(--detail-control);min-height:var(--detail-control);padding:0 2px;font-size:13px;color:var(--sub);text-decoration:none;white-space:nowrap}
+.app .detail-actions button[aria-expanded=true]{color:var(--ink);font-weight:700}
+.detail-actions button[aria-expanded=true]::after{content:"";position:absolute;bottom:7px;left:2px;right:2px;height:1px;background:currentColor}
+.detail-actions small{font-size:12px;font-variant-numeric:tabular-nums}
+.detail-body{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;height:calc(var(--detail-control) + 8px);padding:4px 0}
+.f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}
+.f label{display:grid;gap:2px;font-size:13px;color:var(--sub)}
+.remFields{min-width:0;margin:0;padding:0;border:0}
+.past,.note{margin:0;font-size:13.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.note{margin:2px 0 8px;color:var(--ink);font-weight:700}
+.receipt{display:flex;align-items:center;gap:12px;font-size:13px;font-variant-numeric:tabular-nums}
+.app .receipt button{width:auto}
+.empty{margin:10px 0;color:var(--sub)}
+.app .add{display:block;width:100%;text-align:left;text-decoration:none;font-weight:700}
+
+/* 지난 기록: 세 날짜씩 넘겨 본다 */
+.history-strip{display:flex;align-items:center;min-width:0;height:var(--detail-control,44px);font-variant-numeric:tabular-nums}
+.history-dates{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-width:0}
+.history-dates time{display:grid;justify-items:center;line-height:1.25;white-space:nowrap}
+.history-dates time+time{border-left:1px solid var(--hair)}
+.history-dates b{font-size:16px}.history-dates small,.history-nav small{color:var(--sub);font-size:12px}
+.history-nav{display:flex;align-items:center;white-space:nowrap}
+.app .history-nav button{display:grid;place-items:center;width:44px;height:44px;padding:0}
+.app .history-nav button:disabled{opacity:.3;color:var(--ink)}
+.history-nav svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5}
+
+/* 날짜로 기록 */
+.app .quiet-date{flex-wrap:nowrap;gap:10px;min-height:44px}
+.app .quiet-date .date-pick{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;color:var(--ink)}
+.app .quiet-date input[type=date]{flex:none;width:10.4em;max-width:100%;padding:0 3px;border:0;border-bottom:1px solid var(--hair);background:transparent;color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
+.app .quiet-date .date-save{min-width:44px;font-weight:700}
+
+/* 알림 설정 */
+.app .alarm-strip,.app .inline-period,.app .alarm-switch,.app .every{display:flex;align-items:center;flex-wrap:nowrap;margin:0}
+.app .alarm-strip{gap:clamp(7px,2vw,16px);max-width:100%;height:44px}
+.app .alarm-switch{gap:6px;min-height:44px;color:var(--ink);white-space:nowrap;cursor:pointer}
+.alarm-switch input{appearance:none;-webkit-appearance:none;flex:none;width:26px;height:16px;margin:0;border:1px solid #6f6d64;border-radius:16px;position:relative;background:#fff;cursor:pointer}
+.alarm-switch input::before{content:"";position:absolute;left:3px;top:3px;width:8px;height:8px;background:#6f6d64;border-radius:50%}
+.alarm-switch input:checked{background:var(--ink);border-color:var(--ink)}
+.alarm-switch input:checked::before{left:13px;background:#fff}
+.app .inline-period{gap:8px}
+.app .every{gap:4px;white-space:nowrap}
+.app .inline-period input[type=number]{width:3.5em;padding:0 2px;border:0;border-bottom:1px solid var(--hair);background:transparent;color:var(--ink);text-align:center;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield}
+.app .inline-period input[type=number]::-webkit-inner-spin-button{appearance:none;-webkit-appearance:none}
+.app .clock-pick{display:inline-flex;align-items:center;justify-content:center;flex:none;white-space:nowrap;box-shadow:inset 0 -1px var(--hair);line-height:1;font-size:16px;font-variant-numeric:tabular-nums}
+.app .clock-pick select{appearance:none;-webkit-appearance:none;border:0;border-radius:0;background:transparent;min-height:44px;width:max(2.7em,44px);padding:0 .15em;text-align:center;text-align-last:center;cursor:pointer}
+.app .date-save:focus-visible{outline-offset:-2px}
+/* 밑줄만 있는 입력 칸은 상자 대신 굵은 밑줄로 포커스를 보인다 */
+.app .item-name-field input:focus-visible,.app .house-rename input:focus-visible,.app .inline-period input:focus-visible,.app .quiet-date input:focus-visible,.app .clock-pick select:focus-visible{outline:none;border-bottom-color:var(--ink);box-shadow:inset 0 -2px var(--ink)}
+.app input[aria-invalid=true]:focus-visible{border-bottom-color:var(--warn);box-shadow:inset 0 -1px var(--warn)}
+
+/* 항목 이름: 추가·관리 공통 */
+.app .item-name-field{position:relative;min-width:0}
+.app .item-name-field .name-caption,.app .item-name-field .name-error{position:absolute;inset:1px 4px auto;pointer-events:none;font-size:12px;line-height:16px}
+.app .item-name-field .name-error{color:var(--warn);font-weight:700}
+.app .item-name-field:has([aria-invalid=true]) .name-caption{opacity:0}
+.app .item-name-field input{width:100%;height:44px;border:0;border-bottom:1px solid var(--hair);padding:16px 4px 0}
+.app .item-name-field input[aria-invalid=true]{border-bottom:2px solid var(--warn)}
+.app .item-edit{flex-wrap:nowrap}
+.item-edit .item-name-field{flex:1 1 auto}
+.app .item-edit button{flex:none;white-space:nowrap;font-size:13px;padding:0 4px}
+.app .item-edit [data-act=deactivate]{color:var(--sub);margin-inline-start:auto}
+#addForm{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px 6px;padding:8px 0}
+#addForm .alarm-strip{grid-column:1/-1;grid-row:2}
+
+/* 비활성 항목 */
+.archive{border-top:1px dotted var(--hair);margin-top:3px}
+.app .arch-toggle{color:var(--sub);padding-left:0;font-size:13px}
+.arch-item{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--hair)}
+.arch-item strong{overflow-wrap:anywhere}
+.app .arch-item button{padding:3px 0;font-size:13px}
+.app .arch-item button:first-child{text-align:left;text-decoration:none}
+.arch-item small{display:block;color:var(--sub)}
+.arch-item button:last-child{flex:none}
+
+/* 집 목록 · 보관한 집 */
+.homes-view,.saved-view{padding:4px 0 12px}
+.homes-view h2,.saved-view h2{margin:8px 0;font-size:22px;overflow-wrap:anywhere}
+.homes-view h3{margin:12px 0 0;color:var(--sub);font-size:13px;font-weight:400}
+.homes-view p{font-size:14px;color:var(--sub);margin:6px 0}
+.app .house-row,.app .saved-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;border-bottom:1px solid var(--hair);padding:4px 0;text-align:left;text-decoration:none}
+.house-row span,.saved-row span{overflow-wrap:anywhere}
+.house-row small,.saved-row small{color:var(--sub);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.house-entry,.house-rename{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px;border-bottom:1px solid var(--hair)}
+.app .house-entry .house-row{border:0}
+.app .house-entry .rename-link{color:var(--sub);font-size:13px}
+.house-rename{grid-template-columns:minmax(0,1fr) auto auto}
+.app .house-rename input{border:0;border-bottom:1px solid var(--hair);padding:0 4px}
+.app .house-rename input[aria-invalid=true]{border-bottom:2px solid var(--warn)}
+.app .house-rename button{font-size:13px;padding:0 4px}
+.homes-view .house-rename p{grid-column:1/-1;margin:0;color:var(--warn);font-weight:700}
+.house-rename p:not(:empty){padding-bottom:4px}
+.app .add-house{margin-top:8px;padding-left:0;text-decoration:none;font-weight:700}
+.homes-view form label{display:grid;gap:4px}
+.homes-view form label input{width:100%}
+.house-actions{display:flex;gap:8px;margin-top:8px}
+.saved-view .history-strip{border-bottom:1px solid var(--hair)}
+
+/* 도면 고치기 */
+.app.editing{grid-template-columns:minmax(0,1fr) 224px}
+.editing #board{touch-action:none;cursor:default}.handles{cursor:grab}
+#tools{display:grid;align-content:start;gap:10px;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) 16px;border-left:1px solid var(--ink)}
+#status{margin:0;min-height:4.35em;font-size:14px}
+#tools label{display:grid;gap:2px;font-size:13px;color:var(--sub)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.app .two button{padding:0 4px}
+#msg{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));max-width:calc(100% - 16px);margin:0;padding:8px 12px;background:var(--ink);color:#fff;font-size:13px}
+#msg:empty{display:none}
+
+/* 폭이 좁은 가로(740×360 등): 지난 기록을 두 칸만 */
+@media (max-width:790px) and (orientation:landscape){.cell:first-child{display:none}.th .w3{width:116px}}
+/* 세로로 쥐었을 때: 도면이 위, 점검표가 아래 */
+@media (orientation:portrait){
+.app,.app.editing{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,min(300px,40%)) minmax(0,1fr)}
+.plan{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+#panel,#tools{border-left:0;border-top:1px solid var(--ink);padding-top:4px;padding-left:max(18px,env(safe-area-inset-left))}
+#tools{padding-top:10px}
+.cell:first-child{display:none}.th .w3{width:116px}
+}
+@media (max-width:420px) and (orientation:portrait){
+#panel article,.th{grid-template-columns:minmax(0,1fr) auto 56px}
+.cell{width:42px}.th .w3{width:84px}
+#panel{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+}
+@media (prefers-reduced-motion:no-preference){.alarm-switch input::before{transition:left .12s}}
+</style>
+<main class="app" id="app">
+<div class="plan"><div class="top"><button id="home" type="button" aria-controls="panel" aria-expanded="false">우리 집</button><span id="today"></span><button id="viewToggle">도면 고치기</button></div><div class="cv" id="cv"><svg viewBox="0 0 430 265" id="board" tabindex="0"></svg></div></div>
+<section id="panel" aria-label="선택한 방의 청소 기록"></section>
+<div id="tools" hidden><p id="status" role="status"></p><label><span id="nameLabel">방 이름</span><input id="name" maxlength="16" autocomplete="off"></label><button id="add" class="solid">방 그리기</button><div class="two"><button id="undo" class="line" disabled>되돌리기</button><button id="blank" class="line">전체 지우기</button></div></div>
+<p id="msg" role="status"></p>
+</main>
+<script>
+const $=s=>document.querySelector(s),D=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function projection(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],s=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return [a[0]+s*dx,a[1]+s*dy]}
+function simplify(points,tol){const a=points[0],b=points.at(-1);let best=tol,idx=0;for(let i=1;i<points.length-1;i++){const d=D(points[i],projection(points[i],a,b));if(d>best){best=d;idx=i}}return idx?simplify(points.slice(0,idx+1),tol).slice(0,-1).concat(simplify(points.slice(idx),tol)):[a,b]}
+
+// Collapse a short, acute reversal where two long walls should meet.
+function trimHooks(vertices,span,tol){
+const v=vertices.slice(),cross=(a,b)=>a[0]*b[1]-a[1]*b[0],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+while(v.length>=5){
+let changed=false;
+for(let i=0;i<v.length;i++){
+const sequence=v.slice(i).concat(v.slice(0,i));
+const [a,b,c,d,e]=sequence;
+const cluster=Math.max(D(b,c),D(c,d),D(b,d)), incoming=sub(b,a),outgoing=sub(e,d);
+const cosine=(p,q,r)=>{const v=sub(p,q),w=sub(r,q);return (v[0]*w[0]+v[1]*w[1])/(D(p,q)*D(q,r)||1)};
+if(v.length>=6&&cluster<Math.min(28,span*.16)&&cluster<.38*Math.min(D(a,b),D(d,e))&&Math.max(cosine(b,c,d),cosine(a,b,c),cosine(c,d,e))>.55){
+const denom=cross(incoming,outgoing);
+if(Math.abs(denom)>.15*D(a,b)*D(d,e)){
+const t=cross(sub(d,a),outgoing)/denom,join=[a[0]+t*incoming[0],a[1]+t*incoming[1]];
+if(Math.max(D(join,b),D(join,c),D(join,d))<cluster*1.5+tol){sequence.splice(1,3,join);v.splice(0,v.length,...sequence);changed=true;break}
+}}
+const u=sub(b,a),bridge=sub(c,b),w=sub(d,c),short=D(b,c);
+if(short>Math.min(22,span*.115)||short>Math.min(D(a,b),D(c,d))*.32)continue;
+const atB=-(u[0]*bridge[0]+u[1]*bridge[1])/(D(a,b)*short),atC=-(bridge[0]*w[0]+bridge[1]*w[1])/(short*D(c,d));
+if(Math.max(atB,atC)<.55)continue;
+const den=cross(u,w);if(Math.abs(den)<.12*D(a,b)*D(c,d))continue;
+const ratio=cross(sub(c,a),w)/den,join=[a[0]+ratio*u[0],a[1]+ratio*u[1]];
+if(Math.max(D(b,join),D(c,join))>1.45*short+tol)continue;
+sequence.splice(1,2,join);v.splice(0,v.length,...sequence);changed=true;break
+}
+if(!changed)break
+}
+return v
+}
+
+let rightAngles=true;
+const diff=(a,b)=>[a[0]-b[0],a[1]-b[1]],det=(u,v)=>u[0]*v[1]-u[1]*v[0];
+const edges=poly=>poly.map((a,i)=>[a,poly[(i+1)%poly.length]]);
+const direction=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]);
+function straighten(v,closed,reference=null){
+if(!rightAngles||v.length<2)return v;
+const segments=closed?edges(v):edges(v).slice(0,-1),longest=segments.reduce((a,b)=>D(...b)>D(...a)?b:a);
+const quarter=Math.PI/2,limit=Math.PI/30,theta=reference??direction(...longest),nearAxis=Math.round(theta/quarter)*quarter;
+const base=reference==null&&Math.abs(theta-nearAxis)<=limit?nearAxis:theta;
+const fitted=segments.map(([a,b],i)=>{const angle=direction(a,b),aligned=base+Math.round((angle-base)/quarter)*quarter;
+const use=Math.abs(angle-aligned)<=limit?aligned:angle;
+const origin=!closed&&i===0?a:!closed&&i===segments.length-1?b:[(a[0]+b[0])/2,(a[1]+b[1])/2];
+return [origin,[Math.cos(use),Math.sin(use)]]});
+return v.map((p,i)=>{if(!closed&&(i===0||i===v.length-1))return p;const [a,u]=fitted[(i+fitted.length-1)%fitted.length],[b,w]=fitted[i];const cross=det(u,w);if(Math.abs(cross)<.12)return p;const f=det(diff(b,a),w)/cross,q=[a[0]+f*u[0],a[1]+f*u[1]];return D(p,q)<=Math.min(18,.32*Math.min(D(p,v[(i+v.length-1)%v.length]),D(p,v[(i+1)%v.length])))?q:p})
+}
+const key=p=>p.map(v=>Math.round(v*1000)).join(',');
+function outsideWalls(rooms,extra=[]){
+const segments=rooms.flatMap(r=>edges(r.poly)),points=segments.map(edge=>edge[0]).concat(extra),parts=new Map();
+for(const [a,b] of segments){const mid=points.filter(p=>D(p,projection(p,a,b))<.002);const along=[a,...mid,b].sort((p,q)=>D(a,p)-D(a,q));for(let i=1;i<along.length;i++){const x=along[i-1],y=along[i];if(D(x,y)<.002)continue;const k=[key(x),key(y)].sort().join('|');const part=parts.get(k);if(part)part.count++;else parts.set(k,{count:1,edge:[x,y]})}}
+return [...parts.values()].filter(p=>p.count===1).map(p=>p.edge)
+}
+function anchorAt(p,walls){
+let best=null,dist=12;for(const edge of walls){let q=projection(p,...edge);const corner=edge.find(v=>D(v,p)<6);if(corner)q=corner;const d=D(p,q);if(d<dist){dist=d;best={p:q,edge}}}return best
+}
+function routes(rooms,from,to){const graph=new Map();function connect(a,b){const k=key(a);if(!graph.has(k))graph.set(k,[]);graph.get(k).push(b)}for(const [a,b] of outsideWalls(rooms,[from,to])){connect(a,b);connect(b,a)}
+const out=[],end=key(to),start=key(from),queue=[[from]];let budget=800;while(queue.length&&budget-->0){const path=queue.pop(),at=key(path.at(-1));if(at===end){out.push(path);continue}for(const next of graph.get(at)||[]){if(key(next)!==start&&!path.some(p=>key(p)===key(next)))queue.push([...path,next])}}
+return out.sort((a,b)=>lengthOf(a)-lengthOf(b))}
+function lengthOf(ps){return ps.slice(1).reduce((s,p,i)=>s+D(ps[i],p),0)}
+function insideStrict(p,poly){return edges(poly).every(e=>D(p,projection(p,...e))>.03)&&contains(poly,p)}
+function crossed([a,b],[c,d]){const u=diff(b,a),v=diff(d,c);return det(u,diff(c,a))*det(u,diff(d,a))<-.001&&det(v,diff(a,c))*det(v,diff(b,c))<-.001}
+function valid(poly,rooms){
+if(!poly||poly.length<3)return false;const es=edges(poly);if(Math.abs(es.reduce((s,[a,b])=>s+det(a,b),0))<180)return false;
+if(es.some((e,i)=>D(...e)<.01||es.slice(i+1).some((f,j)=>j!==0&&!(i===0&&i+1+j===es.length-1)&&crossed(e,f))))return false;
+for(const {poly:r} of rooms){const re=edges(r);if(es.some(e=>re.some(f=>crossed(e,f))))return false;
+for(const [a,b] of es)if([0,.25,.5,.75].some(t=>insideStrict([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],r)))return false;
+if(r.some(p=>insideStrict(p,poly))||insideStrict(labelPoint(r),poly))return false}
+return true
+}
+function makeRoom(raw,rooms){
+const walls=outsideWalls(rooms),a=anchorAt(raw[0],walls),b=anchorAt(raw.at(-1),walls);
+if(a&&b&&D(a.p,b.p)>9){
+const span=Math.max(...raw.map(p=>D(p,raw[0]))),v=simplify([a.p,...raw.slice(1,-1),b.p],Math.max(2.7,Math.min(6,span*.024)));
+const corrected=straighten(v,false,direction(...a.edge));
+for(const back of routes(rooms,b.p,a.p)){const polygon=corrected.concat(back.slice(1,-1));if(valid(polygon,rooms))return {polygon,shared:back}}
+}
+const closed=cleanStroke(raw,rooms);return closed&&valid(closed,rooms)?{polygon:closed,shared:[]}:null
+}
+
+function cleanStroke(input,rooms=[]){
+if(input.length<5)return null;const pts=input.filter((p,i)=>!i||D(p,input[i-1])>.1);if(pts.length<4)return null;
+const start=pts[0],far=pts.reduce((i,p,k)=>D(start,p)>D(start,pts[i])?k:i,0),span=D(start,pts[far]);if(span<18||D(start,pts.at(-1))>Math.max(15,span*.23))return null;
+const tol=Math.max(2.7,Math.min(6,span*.024));let v=simplify(pts.slice(0,far+1),tol).slice(0,-1).concat(simplify(pts.slice(far).concat([start]),tol).slice(0,-1)).map(p=>[...p]);
+let j=0;while(v.length>3&&j<v.length){const a=v[(j+v.length-1)%v.length],b=v[j],c=v[(j+1)%v.length];if(D(b,projection(b,a,c))<=tol){v.splice(j,1);j=0}else j++}
+if(v.length<3)return null;
+v=trimHooks(v,span,tol);
+v=straighten(v,true);
+v=v.map(p=>{let best=8,point=p;for(const room of rooms){for(const q of room.poly){const d=D(p,q);if(d<best){best=d;point=q}}}if(point!==p)return [...point];for(const room of rooms){room.poly.forEach((q,i)=>{const t=projection(p,q,room.poly[(i+1)%room.poly.length]),d=D(t,p);if(d<best){point=t;best=d}})}return [...point]});
+const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);let area=0;for(let i=0;i<v.length;i++){const a=v[i],b=v[(i+1)%v.length];if(D(a,b)<2)return null;area+=a[0]*b[1]-a[1]*b[0];for(let j=i+2;j<v.length;j++){if(!i&&j===v.length-1)continue;const c=v[j],d=v[(j+1)%v.length];if(cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0)return null}}
+return Math.abs(area)>180?v:null}
+const str=v=>v.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ');
+function contains(poly,[x,y]){let count=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])count=!count}return count}
+function labelPoint(v){const xs=v.map(p=>p[0]),ys=v.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;if(contains(v,[cx,cy]))return [cx,cy];let best=0,at=v[0];for(let x=Math.min(...xs);x<Math.max(...xs);x+=5)for(let y=Math.min(...ys);y<Math.max(...ys);y+=5)if(contains(v,[x,y])){const d=Math.min(...v.map((p,i)=>D([x,y],projection([x,y],p,v[(i+1)%v.length]))));if(d>best){best=d;at=[x,y]}}return at}
+const board=$('#board'),nameField=$('#name'),app=$('#app'),panel=$('#panel');
+let rooms=[],active=-1,mode='edit',gesture=null,focusCorner=-1;const past=[];
+function status(t){$('#status').textContent=t}
+// 도면 그림체. 굵기·글자 크기는 화면 px 기준이라 도면이 커지거나 작아져도 같다
+const L={wall:'#000',sw:3,sel:'url(#hatch)'};
+let unit=1;const u=n=>+(n/unit).toFixed(2);
+function ink(v){return v.length?'<polyline points="'+str(v)+'" fill="none" stroke="'+L.wall+'" stroke-width="'+u(3)+'" stroke-dasharray="'+u(2)+' '+u(6)+'" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+v.at(-1)[0]+'" cy="'+v.at(-1)[1]+'" r="'+u(5)+'" fill="'+L.wall+'"/>':''}
+function ago(day){return Math.round((Date.parse(daysAgo(0))-Date.parse(day))/86400000)}
+function rel(n){return n==null?'기록 없음':n===0?'오늘':n===1?'어제':n+'일 전'}
+// 방의 상태 = 그 방에서 가장 오래 안 한 청소
+function roomState(r){const list=(journal[r.id]||[]).filter(t=>!t.inactive),last=list.map(t=>t.days.at(-1)).filter(Boolean).sort()[0];return {n:last?ago(last):null,due:list.some(t=>schedule(t)?.due)}}
+function space(r,i){const [x,y]=labelPoint(r.poly),sel=i===active,bell=mode==='read'&&roomState(r).due;
+const w=[...r.name].reduce((s,c)=>s+(c.charCodeAt(0)>255?15:8.5),14+(bell?20:0));
+const label='<text class="nm" x="'+x+'" y="'+(y+u(5.5))+'" text-anchor="middle" font-size="'+u(15)+'" font-weight="700" fill="'+L.wall+'">'+esc(r.name)+'</text>';
+return '<polygon points="'+str(r.poly)+'" fill="'+(sel?L.sel:'#fff')+'" stroke="'+L.wall+'" stroke-width="'+u(sel?L.sw+1.5:L.sw)+'" stroke-linejoin="round"/>'
++(sel?'<rect x="'+(x-u(w)/2)+'" y="'+(y-u(13))+'" width="'+u(w)+'" height="'+u(26)+'" fill="#fff"/>':'')
++(bell?'<g transform="translate('+(-u(8))+' 0)">'+label+'</g>'+bellSvg('class="plan-ink" x="'+(x+u((w-32)/2-5))+'" y="'+(y-u(8))+'" width="'+u(16)+'" height="'+u(16)+'" style="color:'+L.wall+'"'):label)}
+function snapshot(){return structuredClone({rooms,active,mode})}
+function remember(s){past.push(s);if(past.length>40)past.shift()}
+function splitJunctions(){const points=rooms.flatMap(r=>r.poly);for(const r of rooms)r.poly=edges(r.poly).flatMap(([a,b])=>{const between=points.filter(p=>D(p,a)>.05&&D(p,b)>.05&&D(p,projection(p,a,b))<.002).sort((x,y)=>D(x,a)-D(y,a));return [a,...between.filter((p,i)=>!i||D(p,between[i-1])>.01)].map(p=>[...p])})}
+function init(){rooms=[{id:'bed',name:'안방',poly:[[45,35],[180,35],[180,176],[45,176]]},{id:'living',name:'거실',poly:[[180,105],[376,105],[376,175],[323,224],[180,224]]},{id:'kitchen',name:'주방',poly:[[180,35],[376,35],[376,105],[180,105]]},{id:'bath',name:'욕실',poly:[[45,176],[180,176],[180,224],[45,224]]}];active=0;mode='read';splitJunctions();restore();open=active>=0?tasks().filter(t=>!t.inactive).sort((a,b)=>b.days.length-a.days.length)[0]?.id||null:null;pane=null;sync()}
+function pos(e){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(board.getScreenCTM().inverse());return [Math.max(4,Math.min(426,p.x)),Math.max(4,Math.min(261,p.y))]}
+function sync(){const drawing=mode==='draw';nameField.value=active>=0?rooms[active].name:rooms.length?'방 '+(rooms.length+1):'거실';$('#nameLabel').textContent=active>=0?'방 이름':'새 방 이름';$('#undo').disabled=!past.length;$('#add').textContent=drawing?'그리기 취소':'방 그리기';$('#add').disabled=drawing&&!rooms.length;$('#add').className=drawing?'line':'solid';renderPage();draw()}
+// 보기 화면에서는 방들이 영역을 꽉 채우게 맞춘다. 편집은 좌표계가 고정이라 그대로 둔다
+function frame(){if(mode!=='read'||!rooms.length)return [0,0,430,265];const ps=rooms.flatMap(r=>r.poly),xs=ps.map(p=>p[0]),ys=ps.map(p=>p[1]),x=Math.min(...xs)-8,y=Math.min(...ys)-8;return [x,y,Math.max(...xs)+8-x,Math.max(...ys)+8-y]}
+function draw(raw=null){
+const ps=raw||gesture?.raw,read=mode==='read',box=frame(),cv=$('#cv');
+unit=Math.min(cv.clientWidth/box[2],cv.clientHeight/box[3])||1;
+const handles=mode==='edit'&&active>=0?rooms[active].poly.map((p,i)=>'<g class="handles"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+u(15)+'" fill="'+L.wall+'" fill-opacity=".12"/><circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+u(i===focusCorner?9:7)+'" fill="'+(i===focusCorner?L.wall:'#fff')+'" stroke="'+(i===focusCorner?'#fff':L.wall)+'" stroke-width="'+u(2.5)+'"/></g>').join(''):'';
+// 선택한 방을 마지막에 그려 굵은 테두리가 맞닿은 벽 위로 올라오게 한다
+const order=rooms.map((_,i)=>i).sort((a,b)=>(a===active)-(b===active));
+board.setAttribute('viewBox',box.join(' '));board.setAttribute('aria-label',read?'집 도면. 방을 누르면 그 방의 청소 기록이 보여요.':'도면 고치기. 방을 누르고 동그란 모서리를 끌어요.');
+board.innerHTML='<defs><pattern id="hatch" width="'+u(7)+'" height="'+u(7)+'" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="'+u(7)+'" height="'+u(7)+'" fill="#fff"/><path d="M0 0V'+u(7)+'" stroke="#000" stroke-width="'+u(1.6)+'"/></pattern><pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="'+L.wall+'" fill-opacity=".28"/></pattern></defs>'
++(read?'':'<rect width="430" height="265" fill="url(#grid)"/>')
++order.map(i=>{const r=rooms[i],st=roomState(r);return read?'<g role="button" tabindex="0" class="roomChoice" aria-label="'+esc(r.name)+', 가장 오래 안 한 청소 '+rel(st.n)+(st.due?', 알림 지남':'')+'" aria-pressed="'+(i===active)+'" data-room="'+i+'">'+space(r,i)+'</g>':'<g>'+space(r,i)+'</g>'}).join('')+handles+(ps?ink(ps):'');
+}
+function setDraw(){mode='draw';active=-1;focusCorner=-1;sync();status(rooms.length?'방을 한 바퀴 그리거나, 있는 벽에서 시작해 새 벽만 그려요.':'방 테두리를 한 번에 그리고 시작한 곳 근처에서 손을 떼요.')}
+$('#blank').onclick=()=>{remember(snapshot());rooms=[];setDraw();status('도면을 비웠어요. 되돌리기로 복구할 수 있어요.')};
+$('#add').onclick=()=>{if(mode!=='draw'){setDraw();return}mode='edit';active=0;sync();status('방을 누른 뒤 동그란 모서리를 끌어 고쳐요.')};
+$('#undo').onclick=()=>{const prev=past.pop();if(!prev)return;({rooms,active,mode}=prev);gesture=null;focusCorner=-1;sync();status(mode==='draw'?'방을 그려요.':'직전 수정을 되돌렸어요.')};
+nameField.onchange=()=>{if(active<0)return;const name=nameField.value.trim();if(name&&rooms[active].name!==name){remember(snapshot());rooms[active].name=name}sync()};
+function nearestCorner(p){if(active<0)return -1;const unit=board.getScreenCTM().a,poly=rooms[active].poly;let index=-1,dist=22/unit;poly.forEach((q,i)=>{const d=D(q,p);if(d<=dist){dist=d;index=i}});return index}
+function area(ps){return edges(ps).reduce((s,[a,b])=>s+det(a,b),0)}
+function usableShapes(next,before){return next.every((r,i)=>{const es=edges(r.poly);return area(r.poly)*area(before[i].poly)>0&&es.every(e=>D(...e)>4)&&!r.poly.some((p,j)=>es.some((e,k)=>j!==k&&j!==(k+1)%es.length&&D(p,projection(p,...e))<.05))&&valid(r.poly,next.filter((_,j)=>i!==j))})}
+function beginMove(index,p){const at=rooms[active].poly[index],refs=[];let rail=null;rooms.forEach((r,ri)=>r.poly.forEach((v,i)=>{if(D(v,at)>.002)return;refs.push([ri,i]);const left=r.poly[(i+r.poly.length-1)%r.poly.length],right=r.poly[(i+1)%r.poly.length];if(D(v,projection(v,left,right))<.002)rail=[left,right]}));
+focusCorner=index;gesture={kind:'move',index,refs,rail,at:[...at],start:p,before:snapshot()};draw()}
+function move(p){const g=gesture;let q=g.at.map((v,i)=>v+p[i]-g.start[i]);if(g.rail)q=projection(q,...g.rail);const next=structuredClone(g.before.rooms);for(const [r,i] of g.refs)next[r].poly[i]=q.slice();if(!usableShapes(next,g.before.rooms)){status('벽이 겹치거나 방이 접혀요. 점을 조금 되돌려 주세요.');return}rooms=next;draw();status('손을 떼면 모서리가 여기로 옮겨져요.')}
+function capture(id){try{board.setPointerCapture(id)}catch{}}
+board.onpointerdown=e=>{if(mode==='read'||!e.isPrimary||e.button!==0||gesture)return;const p=pos(e);capture(e.pointerId);if(mode==='draw'){gesture={kind:'draw',raw:[p]};draw();return}const i=nearestCorner(p);if(i>=0){beginMove(i,p);return}const hit=rooms.findLastIndex(r=>contains(r.poly,p));if(hit>=0){active=hit;focusCorner=-1;sync();status('동그란 모서리 점을 끌어 벽을 옮겨요.')}};
+board.onpointermove=e=>{if(!gesture||!e.isPrimary)return;const p=pos(e);if(gesture.kind==='move')move(p);else if(D(p,gesture.raw.at(-1))>.7){gesture.raw.push(p);draw()}};
+board.onpointerup=e=>{if(!gesture||!e.isPrimary)return;const p=pos(e),g=gesture;if(g.kind==='move'){move(p);gesture=null;if(JSON.stringify(g.before.rooms)!==JSON.stringify(rooms))remember(g.before);sync();status('옮겼어요. 다른 모서리도 끌 수 있어요.');return}gesture=null;g.raw.push(p);const result=makeRoom(g.raw,rooms);if(!result){draw();status('방이 되지 않았어요. 있는 벽에 양 끝을 붙이거나 테두리를 한 바퀴 그려 주세요.');return}remember(snapshot());rooms.push({id:newId(),name:nameField.value.trim()||'방',poly:result.polygon});splitJunctions();active=rooms.length-1;mode='edit';focusCorner=-1;sync();status('벽선을 반듯하게 정리했어요. 모서리 점을 끌어 고칠 수 있어요.')};
+board.onpointercancel=()=>{if(gesture?.before)rooms=gesture.before.rooms;gesture=null;draw()};
+const keyStore='house-cleaning-reminders-2dec-v2',WD='일월화수목금토';
+// open: 펼친 항목, pane: 그 항목에서 연 메뉴, flash: 방금 한 기록(되돌리기용), note: 항목 아래 안내
+let archiveOpen=false,archiveItem=null;
+let open=null,pane=null,adding=false,flash=null,note=null;
+function newId(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)}
+function isoDate(date){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')}
+function daysAgo(n){const d=new Date();d.setDate(d.getDate()-n);return isoDate(d)}
+function parts(day){const [y,m,d]=day.split('-').map(Number);return {y,m,d,w:WD[new Date(y,m-1,d).getDay()],year:y===new Date().getFullYear()?'':y+'년 '}}
+function fullDate(day){const p=parts(day);return p.year+p.m+'월 '+p.d+'일 ('+p.w+')'}
+const samples={bed:[['청소기 밀기',3],['침구 세탁',12]],living:[['바닥 닦기',2],['소파 청소',8]],kitchen:[['싱크대 닦기',1]],bath:[['세면대 닦기',4]]};
+let journal=Object.fromEntries(Object.entries(samples).map(([rid,tasks])=>[rid,tasks.map(([name,n],i)=>({id:rid+i,name,days:rid==='bed'&&i===1?[96,81,68,54,41,27,12].map(daysAgo):[daysAgo(n)],reminder:rid==='bed'&&i===0?{every:3,time:'09:00',since:daysAgo(0)}:null}))]));
+const homesKey='house-cleaning-homes-v1';
+let homes=[],viewHomeId='first-home',houseScreen='',renamingHouseId=null;
+const currentHouse=()=>homes.at(-1);
+const viewedHouse=()=>homes.find(h=>h.id===viewHomeId);
+const viewingArchive=()=>homes.length>0&&currentHouse().id!==viewHomeId;
+function readHomes(){
+  const raw=localStorage.getItem(homesKey);
+  if(!raw)return null;
+  const saved=JSON.parse(raw);
+  if(!Array.isArray(saved)||!saved.length||!saved.every(h=>h.id&&Array.isArray(h.rooms)&&h.journal))throw Error('Invalid saved homes');
+  return saved;
+}
+function restore(){
+  try{
+    homes=readHomes()||[];
+    if(!homes.length){
+      const old=JSON.parse(localStorage.getItem(keyStore)||localStorage.getItem('house-cleaning-flow-2dec-v1'));
+      if(Array.isArray(old?.rooms)&&old.journal){rooms=old.rooms;journal=old.journal}
+    }
+  }catch{}
+  if(!homes.length)homes=[{id:viewHomeId,name:'우리 집',rooms,journal}];
+  const home=currentHouse();viewHomeId=home.id;rooms=home.rooms;journal=home.journal;active=rooms.length?0:-1;
+}
+function storeHomes(list){
+  localStorage.setItem(homesKey,JSON.stringify(list));homes=list;
+}
+function persist(){
+  if(viewingArchive())return;
+  try{
+    const list=readHomes()||homes;
+    if(list.at(-1).id!==viewHomeId){switchHouse(list.at(-1).id,list);return}
+    storeHomes([...list.slice(0,-1),{...list.at(-1),rooms,journal}]);$('#msg').textContent='';
+  }catch{$('#msg').textContent='집 기록을 저장할 수 없어요. 기기의 저장 공간을 확인해 주세요.'}
+}
+function switchHouse(id,list=homes){
+  const target=list.find(h=>h.id===id);if(!target)return;
+  homes=list;viewHomeId=id;rooms=target.rooms;journal=target.journal;
+  active=rooms.length?0:-1;mode='read';gesture=null;focusCorner=-1;past.length=0;
+  houseScreen='';reset();historyPages.clear();panel.scrollTop=0;sync();
+}
+function houseDirectory(){
+  if(houseScreen==='create')return '<section class="homes-view"><h2>새 집 추가</h2><p>현재 집 ‘'+esc(currentHouse().name)+'’은 보관한 집으로 옮겨져요. 도면과 기록은 다시 볼 수 있고, 주기 알림은 멈춰요.</p><form id="new-house-form"><label>새 집 이름<input name="houseName" maxlength="32" placeholder="예: 연남동 집" required autocomplete="off"></label><div class="house-actions"><button class="solid" type="submit">새 집 만들기</button><button type="button" data-house-action="list">취소</button></div><p role="status" class="house-note"></p></form></section>';
+  const row=h=>{
+    const id=esc(h.id),name=esc(h.name);
+    if(renamingHouseId===h.id)return '<form class="house-rename" data-rename-home="'+id+'" novalidate><input name="houseName" aria-label="집 이름" maxlength="32" value="'+name+'" required autocomplete="off"><button type="submit">저장</button><button type="button" data-cancel-home="'+id+'">취소</button><p id="home-name-feedback" aria-live="polite"></p></form>';
+    return '<div class="house-entry"><button class="house-row" data-house-id="'+id+'"><span>'+name+'</span><small>'+h.rooms.length+'개 공간 ›</small></button><button type="button" class="rename-link" data-edit-home="'+id+'" aria-label="'+name+' 이름 수정">이름 수정</button></div>';
+  };
+  const saved=homes.slice(0,-1).reverse();
+  return '<section class="homes-view"><h2>내 집 목록</h2><h3>현재 집</h3>'+row(currentHouse())+(saved.length?'<h3>보관한 집</h3>'+saved.map(row).join(''):'')+'<button class="add-house" data-house-action="create">+ 새 집 추가</button></section>';
+}
+function archivedRoom(){
+  if(active<0)return '<p class="empty">보관된 방이 없어요.</p>';
+  const items=journal[rooms[active].id]||[];
+  return '<section class="saved-view"><h2>'+esc(rooms[active].name)+' · 지난 기록</h2>'+(items.length?items.map(t=>'<button class="saved-row" aria-expanded="'+(open===t.id)+'" data-saved-item="'+esc(t.id)+'"><span>'+esc(t.name)+(t.inactive?' (비활성)':'')+'</span><small>'+ (t.days.length?fullDate(t.days.at(-1)):'기록 없음')+'</small></button>'+(open===t.id?historyStrip(t):'')).join(''):'<p class="empty">보관된 항목이 없어요.</p>')+'</section>';
+}
+function tasks(){return journal[rooms[active].id]??=[]}
+function shifted(iso,n){const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return isoDate(d)}
+function schedule(task){const rem=task.reminder;if(!rem||task.inactive||viewingArchive())return null;const date=shifted(task.days.at(-1)||rem.since,rem.every),when=new Date(date+'T'+rem.time+':00');return {date,when,due:Date.now()>=when.getTime()}}
+const bellStrokes='<g fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M6.3 10.3a5.7 5.7 0 0 1 11.4 0c0 3.8.7 5.4 2 7.1H4.3c1.3-1.7 2-3.3 2-7.1Z"/><path d="M10 19.1a2.15 2.15 0 0 0 4 0M12 3V2"/></g>';
+function bellSvg(attrs){return '<svg '+attrs+' viewBox="0 0 24 24" role="img" aria-label="알림" focusable="false">'+bellStrokes+'</svg>'}
+function reminderInk(reminder,date){return bellSvg('class="reminder-ink"')+'<span>'+esc(reminderLabel(reminder,date))+'</span>'}
+function reminderLabel(reminder,date){const [,month,day]=date.split('-');return reminder.every+'일주기 '+month+'월 '+day+'일 '+reminder.time}
+function alarmLine(t){const s=schedule(t);return s?'<p class="alarm'+(s.due?' due':'')+'">'+reminderInk(t.reminder,s.date)+(s.due?' 지남':'')+'</p>':''}
+function clockPart(name,count,value,label){const options=Array.from({length:count},(_,n)=>{const digits=String(n).padStart(2,'0');return '<option value="'+digits+'" '+(digits===value?'selected':'')+'>'+digits+'</option>'}).join('');return '<select name="'+name+'" aria-label="알림 '+label+'">'+options+'</select>'}
+function compactClock(time){const [hour,minute]=time.split(':');return '<span class="clock-pick" role="group" aria-label="알림 시각 (24시간)">'+clockPart('hour',24,hour,'시')+'<span aria-hidden="true">:</span>'+clockPart('minute',60,minute,'분')+'</span>'}
+function reminderFields(t){const rem=t?.reminder;return '<div class="alarm-strip"><label class="alarm-switch"><input name="enabled" type="checkbox" role="switch" '+(rem?'checked':'')+'><span>주기 알림</span></label><fieldset class="remFields inline-period" aria-label="알림 주기와 시각" '+(rem?'':'hidden disabled')+'><label class="every"><input aria-label="알림 주기 일수" name="every" type="number" inputmode="numeric" min="1" max="3650" step="1" value="'+(rem?.every||7)+'" required>일마다</label>'+compactClock(rem?.time||'09:00')+'</fieldset></div>'}
+function refreshForm(f){const range=f.querySelector('fieldset');if(range)range.disabled=range.hidden=!f.elements.enabled.checked}
+function fromForm(f,t){return f.elements.enabled.checked?{every:Number(f.elements.every.value),time:f.elements.hour.value+':'+f.elements.minute.value,since:t?.reminder?.since||daysAgo(0)}:null}
+function sortedTasks(by){
+return tasks().filter(t=>!t.inactive).sort((a,b)=>{
+if(by==='alarm'){const aTime=schedule(a)?.when.getTime()??Infinity,bTime=schedule(b)?.when.getTime()??Infinity;if(aTime!==bTime)return aTime<bTime?-1:1}
+return (a.days.at(-1)||'').localeCompare(b.days.at(-1)||'')
+})
+}
+const say=t=>note?.id===t.id?'<p class="note" role="status">'+esc(note.text)+'</p>':'';
+function alarmForm(t){return '<form class="f remForm auto-alarm" data-settings="'+esc(t.id)+'">'+reminderFields(t)+'</form>'}
+function itemNameField(name,value=''){
+  const id='field-'+name;
+  return '<div class="item-name-field"><label class="name-caption" for="'+id+'">항목 이름</label><input id="'+id+'" name="'+name+'" value="'+esc(value)+'" maxlength="40" required placeholder="예: 창틀 닦기" autocomplete="off"><span class="name-error" id="'+id+'-error" aria-live="polite"></span></div>';
+}
+function addBit(){return adding?'<form id="addForm" class="f remForm" novalidate>'+itemNameField('name')+'<button type="button" data-act="cancel">취소</button><button type="submit" class="solid">추가</button>'+reminderFields(null)+'</form>':'<button class="add" data-act="addTask">+ 항목 추가</button>'}
+function head(room,sort,tail=''){return '<header class="ph"><h2>'+esc(room.name)+tail+'</h2>'+sorter(sort)+'</header>'}
+function sorter(sort){return '<div class="sort" role="radiogroup" aria-label="정렬">'+[['oldest','오래 안 한 순'],['alarm','알림 임박순']].map(([v,l])=>'<button role="radio" aria-checked="'+(sort===v)+'" data-sort="'+v+'">'+l+'</button>').join('')+'</div>'}
+const none='<p class="empty">아직 청소 항목이 없어요.</p>';
+
+// 지난 기록이 칸으로 보이고, 오늘 칸에 도장을 찍는다
+
+const historyPages = new Map();
+function historyStrip(task) {
+  if (!task.days.length) return '<p class="past">아직 기록이 없어요.</p>';
+  const count = Math.ceil(task.days.length / 3);
+  const page = Math.min(historyPages.get(task.id) || 0, count - 1);
+  const end = task.days.length - page * 3;
+  const dates = task.days.slice(Math.max(0, end - 3), end).reverse().map(day => {
+    const {y, w} = parts(day);
+    return '<time datetime="'+esc(day)+'"><b>'+day.slice(5).replace('-', '.')+'</b><small>'+y+' · '+w+'</small></time>';
+  }).join('');
+  const button = (step, label, disabled) => '<button type="button" data-history-step="'+step+'" aria-label="'+label+'"'+(disabled?' disabled':'')+'><svg aria-hidden="true" viewBox="0 0 16 16"><path d="'+(step<0?'M10 3 5 8l5 5':'m6 3 5 5-5 5')+'"/></svg></button>';
+  const nav = count > 1 ? '<div class="history-nav">'+button(-1,'더 최근 기록',page===0)+'<small aria-live="polite">'+(page+1)+' / '+count+'</small>'+button(1,'더 이전 기록',page===count-1)+'</div>' : '';
+  return '<div class="history-strip" data-history-id="'+esc(task.id)+'"><div class="history-dates">'+dates+'</div>'+nav+'</div>';
+}
+function archiveSection(){
+const items=tasks().filter(t=>t.inactive);if(!items.length)return '';
+let rows='';if(archiveOpen)for(const t of items){const selected=archiveItem===t.id;rows+='<div class="arch-item"><button data-act="arch-history" data-id="'+esc(t.id)+'" aria-expanded="'+selected+'"><strong>'+esc(t.name)+'</strong><small>지난 기록 '+t.days.length+'회</small></button><button data-act="reactivate" data-id="'+esc(t.id)+'">다시 활성화</button></div>';
+if(selected)rows+=historyStrip(t)}
+return '<section class="archive"><button class="arch-toggle" data-act="archive" aria-expanded="'+archiveOpen+'">비활성 항목 '+items.length+'개</button>'+rows+'</section>'
+}
+function checklistDetail(t){
+const action=(p,text)=>'<button type="button" data-act="pane" data-p="'+p+'" aria-expanded="'+(pane===p)+'">'+text+'</button>';
+const menu='<div class="detail-actions" role="group" aria-label="'+esc(t.name)+' 상세 메뉴">'+action('history','지난 기록 <small>'+t.days.length+'</small>')+action('date','날짜로 기록')+action('alarm','알림 설정')+action('manage','항목 관리')+'</div>';
+let content='';
+if(pane==='manage')content='<form class="f item-edit" data-rename="'+esc(t.id)+'" novalidate>'+itemNameField('itemName',t.name)+'<button type="submit">저장</button><button type="button" data-act="deactivate">비활성화</button></form>';
+if(pane==='history')content=historyStrip(t);
+if(pane==='date')content='<form class="f quiet-date" data-date="'+esc(t.id)+'"><label class="date-pick"><span>청소한 날</span><input type="date" name="day" value="'+daysAgo(1)+'" max="'+daysAgo(0)+'" required></label><button class="date-save" type="submit">기록</button></form>';
+if(pane==='alarm')content=alarmForm(t);
+const receipt=flash?.id===t.id?'<div class="receipt" role="status"><span>'+fullDate(flash.day)+' 기록됨</span><button class="add" data-act="undo">되돌리기</button></div>':'';
+return '<div class="detail compact-detail"><strong class="detail-name" hidden>'+esc(t.name)+'</strong>'+menu+(content?'<div class="detail-body">'+content+'</div>':'')+say(t)+receipt+'</div>'
+}
+function renderChecklist(room,list,sort){const today=daysAgo(0),p=parts(today),mmdd=d=>{const q=parts(d);return String(q.m).padStart(2,'0')+'.'+String(q.d).padStart(2,'0')};
+return head(room,sort,'<small>점검표</small>')+'<div class="th"><span>항목</span><span class="w3">지난 기록</span><span>오늘</span></div>'+(list.length?'':tasks().length?'<p class="empty">활성 항목이 없어요.</p>':none)+list.map(t=>{const last=t.days.at(-1),on=open===t.id,done=last===today,old=t.days.filter(d=>d!==today).slice(-3);
+return '<article data-task="'+esc(t.id)+'"><div class="left"><button class="check-row" data-act="more" aria-expanded="'+on+'"><span class="check-summary"><strong>'+esc(t.name)+'</strong><span class="check-age"> · '+rel(last?ago(last):null)+'</span></span>'+alarmLine(t).replace('<p ','<span ').replace('</p>','</span>')+'</button></div><div class="cells">'+[...Array(3-old.length).fill(null),...old].map(d=>'<span class="cell">'+(d?'<b>'+mmdd(d)+'</b>'+parts(d).w:'')+'</span>').join('')+'</div>'
++'<button class="stamp" data-act="stamp" aria-pressed="'+done+'" aria-label="'+esc(t.name)+' 오늘 한 것으로 기록"><i>'+(done?mmdd(today)+'<small>'+p.w+'요일</small>':'오늘')+'</i></button>'+(on?checklistDetail(t):'')+'</article>'}).join('')+addBit()+archiveSection()}
+// 다시 그린 뒤에도 키보드 포커스가 같은 버튼에 남게 한다
+function focusKey(el){if(!panel.contains(el))return null;const d=el.dataset,row=el.closest('[data-task]');return d.sort?'[data-sort="'+d.sort+'"]':d.id?'[data-id="'+CSS.escape(d.id)+'"]':d.act?(row?'[data-task="'+CSS.escape(row.dataset.task)+'"] ':'')+'[data-act="'+d.act+'"]'+(d.p?'[data-p="'+d.p+'"]':''):null}
+function revealLongName(){const full=panel.querySelector('.compact-detail .detail-name');if(!full)return;const name=full.closest('article').querySelector('.check-summary strong');full.hidden=name.scrollWidth<=name.clientWidth+1}
+function renderPage(){
+const read=mode==='read',t=parts(daysAgo(0));app.classList.toggle('editing',!read);$('#tools').hidden=read;panel.hidden=!read;
+const homeButton=$('#home');homeButton.textContent=read?(viewedHouse()?.name||'우리 집'):'도면 고치기';homeButton.disabled=!read;homeButton.setAttribute('aria-expanded',String(!!houseScreen));$('#viewToggle').hidden=viewingArchive()||!!houseScreen;$('#today').textContent=read?t.m+'월 '+t.d+'일 ('+t.w+')':'';$('#viewToggle').textContent=read?'도면 고치기':'완료';$('#viewToggle').className=read?'':'solid';if(!read)return;
+if(houseScreen){panel.innerHTML=houseDirectory();return}
+if(viewingArchive()){$('#today').textContent='보관한 집';panel.innerHTML=archivedRoom();return}
+if(active<0){panel.innerHTML='<div style="padding:12px 16px"><p class="empty">아직 방이 없어요.</p><button class="solid" data-act="plan">첫 방 그리기</button></div>';return}
+const keep=focusKey(document.activeElement),sort=rooms[active].sortBy||'oldest';
+panel.innerHTML=renderChecklist(rooms[active],sortedTasks(sort),sort);panel.querySelectorAll('.remForm').forEach(refreshForm);revealLongName();if(keep)panel.querySelector(keep)?.focus({preventScroll:true});
+}
+$('#home').onclick=()=>{houseScreen=houseScreen?'':'list';reset();panel.scrollTop=0;sync()};
+function reset(){renamingHouseId=null;archiveOpen=false;archiveItem=null;open=pane=flash=note=null;adding=false}
+function pick(i){if(mode!=='read')return;houseScreen='';active=i;reset();sync()}
+board.onclick=e=>{const r=e.target.closest('[data-room]');if(r)pick(Number(r.dataset.room))};
+board.onkeydown=e=>{const r=e.target.closest('[data-room]');if(r&&['Enter',' '].includes(e.key)){e.preventDefault();pick(Number(r.dataset.room));board.querySelector('[aria-pressed=true]')?.focus()}};
+$('#viewToggle').onclick=()=>{if(viewingArchive()||houseScreen)return;gesture=null;reset();if(mode==='read'){if(!rooms.length){setDraw();return}mode='edit';focusCorner=-1;sync();status('방을 누른 뒤 동그란 모서리를 끌어 고쳐요.')}else{mode='read';if(active<0&&rooms.length)active=0;past.length=0;persist();sync()}};
+function record(task,day){if(!task||task.inactive||!day||day>daysAgo(0))return;if(task.days.includes(day))note={id:task.id,text:fullDate(day)+'에는 이미 기록이 있어요.'};else{task.days.push(day);task.days.sort();flash={id:task.id,day};note=null;pane=null}persist();sync()}
+function finishHouseRename(id){
+  renamingHouseId=null;renderPage();panel.querySelector('[data-edit-home="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});
+}
+panel.onclick=e=>{
+const editButton=e.target.closest('[data-edit-home],[data-cancel-home]');
+if(editButton){
+  if(editButton.hasAttribute('data-cancel-home'))finishHouseRename(editButton.dataset.cancelHome);
+  else{renamingHouseId=editButton.dataset.editHome;renderPage();const input=panel.querySelector('.house-rename input');input.focus();input.select()}
+  return;
+}
+const houseButton=e.target.closest('[data-house-action],[data-house-id],[data-saved-item]');
+if(houseButton){
+  const {houseAction,houseId,savedItem}=houseButton.dataset;
+  if(houseId){switchHouse(houseId);$('#home').focus({preventScroll:true});return}
+  if(savedItem){open=open===savedItem?null:savedItem;historyPages.delete(savedItem);renderPage();panel.querySelector('[data-saved-item="'+CSS.escape(savedItem)+'"]')?.focus({preventScroll:true});return}
+  renamingHouseId=null;houseScreen=houseAction;renderPage();panel.querySelector(houseAction==='create'?'input':'.add-house')?.focus();return;
+}
+const historyButton=e.target.closest('[data-history-step]');
+if(historyButton){
+  const strip=historyButton.closest('[data-history-id]'),id=strip.dataset.historyId,step=Number(historyButton.dataset.historyStep);
+  const item=tasks().find(t=>t.id===id);
+  if(!item||historyButton.disabled)return;
+  const lastPage=Math.ceil(item.days.length/3)-1;
+  historyPages.set(id,Math.max(0,Math.min(lastPage,(historyPages.get(id)||0)+step)));
+  strip.outerHTML=historyStrip(item);
+  const nextStrip=Array.from(panel.querySelectorAll('[data-history-id]')).find(el=>el.dataset.historyId===id);
+  (nextStrip.querySelector('[data-history-step="'+step+'"]:enabled')||nextStrip.querySelector('button:enabled'))?.focus({preventScroll:true});
+  return;
+}
+if(viewingArchive()||houseScreen)return;
+const by=e.target.closest('[data-sort]');if(by){rooms[active].sortBy=by.dataset.sort;flash=null;persist();renderPage();return}
+const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.act==='plan'){$('#viewToggle').click();return}
+const id=b.dataset.id||b.closest('[data-task]')?.dataset.task,task=tasks().find(t=>t.id===id),last=flash,today=daysAgo(0);flash=note=null;
+switch(b.dataset.act){
+case 'archive':archiveOpen=!archiveOpen;archiveItem=null;break;
+case 'arch-history':historyPages.delete(id);archiveItem=archiveItem===id?null:id;break;
+case 'deactivate':if(!task||task.inactive)return;task.inactive=true;open=pane=null;archiveItem=null;persist();break;
+case 'reactivate':if(!task?.inactive)return;task.inactive=false;open=id;pane=null;archiveItem=null;persist();break;
+case 'stamp':if(!task.days.includes(today)){record(task,today);return}task.days=task.days.filter(d=>d!==today);persist();break;
+case 'undo':if(last?.id===id){task.days=task.days.filter(d=>d!==last.day);persist()}break;
+case 'more':open=open===id?null:id;pane=null;adding=false;break;
+case 'pane':if(b.dataset.p==='history')historyPages.delete(id);pane=pane===b.dataset.p?null:b.dataset.p;break;
+case 'addTask':adding=true;open=pane=null;break;
+case 'cancel':adding=false;break}
+sync();if(adding)panel.querySelector('#addForm input')?.focus()};
+function showItemNameError(input, invalid){
+  const error=input.form.querySelector('.name-error');
+  if(invalid){
+    error.textContent='항목 이름을 입력해 주세요.';
+    input.setAttribute('aria-invalid','true');
+    input.setAttribute('aria-describedby',error.id);
+    input.focus();
+  }else{
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+    error.textContent='';
+  }
+}
+panel.onsubmit=e=>{e.preventDefault();const f=e.target,data=new FormData(f);
+if(f.dataset.renameHome){
+  const id=f.dataset.renameHome,input=f.elements.houseName,name=input.value.trim(),feedback=f.querySelector('p');
+  if(!name){feedback.textContent='집 이름을 입력해 주세요.';input.setAttribute('aria-invalid','true');input.setAttribute('aria-describedby',feedback.id);input.focus();return}
+  try{
+    const list=readHomes()||homes;
+    if(!list.some(h=>h.id===id)){feedback.textContent='집 목록을 다시 열어 주세요.';return}
+    storeHomes(list.map(h=>h.id===id?{...h,name}:h));
+  }catch{feedback.textContent='이름을 저장할 수 없어요. 기기의 저장 공간을 확인해 주세요.';return}
+  finishHouseRename(id);return;
+}
+if(f.id==='new-house-form'){
+  const name=data.get('houseName').trim(),note=f.querySelector('.house-note');
+  if(!name){note.textContent='새 집 이름을 입력해 주세요.';f.elements.houseName.focus();return}
+  try{
+    const list=readHomes()||homes;
+    if(list.at(-1).id!==currentHouse().id){switchHouse(list.at(-1).id,list);return}
+    const next={id:newId(),name,rooms:[],journal:{}};
+    storeHomes([...list,next]);switchHouse(next.id);panel.querySelector('[data-act=plan]')?.focus();
+  }catch{note.textContent='새 집을 저장할 수 없어요. 기기의 저장 공간을 확인해 주세요.'}
+  return;
+}
+if(viewingArchive()||houseScreen)return;const nameInput=f.querySelector('.item-name-field input');if(nameInput&&!nameInput.value.trim()){showItemNameError(nameInput,true);return}if(f.dataset.date){record(tasks().find(t=>t.id===f.dataset.date),data.get('day'));return}if(!f.reportValidity())return;
+if(f.dataset.rename){const t=tasks().find(t=>t.id===f.dataset.rename&&!t.inactive),name=data.get('itemName').trim();if(!t)return;t.name=name;pane=null;persist();sync();panel.querySelector('[data-task="'+CSS.escape(t.id)+'"] .check-row')?.focus({preventScroll:true});return}
+if(f.dataset.settings){saveInlineAlarm(f);return}
+const name=data.get('name').trim();const id=newId();tasks().push({id,name,days:[],reminder:fromForm(f,null)});adding=false;flash=null;persist();sync()};
+
+function saveInlineAlarm(f){
+const t=tasks().find(item=>item.id===f.dataset.settings);if(!t||t.inactive||!f.checkValidity())return;
+const next=fromForm(f,t);if(JSON.stringify(next)===JSON.stringify(t.reminder||null))return;t.reminder=next;persist();
+const article=f.closest('article'),summary=article?.querySelector('.check-row');if(!summary){sync();return}
+summary.querySelector('.alarm')?.remove();
+if(next)summary.insertAdjacentHTML('beforeend',alarmLine(t).replace('<p ','<span ').replace('</p>','</span>'));
+const items=Array.from(panel.querySelectorAll('article[data-task]'));
+const sorted=sortedTasks(rooms[active].sortBy||'oldest');const firstRow=items[0];
+if(firstRow&&sorted.some((item,i)=>items[i]?.dataset.task!==item.id)){
+const focused=document.activeElement;let cursor=firstRow;
+for(const item of sorted){const row=items.find(el=>el.dataset.task===item.id);if(row!==cursor)cursor.parentNode.insertBefore(row,cursor);cursor=row.nextElementSibling}
+if(focused?.isConnected)focused.focus({preventScroll:true})
+}
+draw();
+}
+panel.addEventListener('change',e=>{const f=e.target.closest('.auto-alarm');if(f){refreshForm(f);saveInlineAlarm(f)}});
+panel.addEventListener('focusout',e=>{const el=e.target,f=el.closest('.auto-alarm');if(!f||el.name!=='every'||el.validity.valid)return;const rem=tasks().find(t=>t.id===f.dataset.settings)?.reminder;el.value=rem?.every||7});
+panel.addEventListener('input',e=>{if(e.target.form?.dataset.renameHome&&e.target.value.trim()){e.target.removeAttribute('aria-invalid');e.target.removeAttribute('aria-describedby');e.target.form.querySelector('p').textContent=''}if(e.target.closest('.item-name-field')&&e.target.hasAttribute('aria-invalid')&&e.target.value.trim())showItemNameError(e.target,false);const f=e.target.closest('.remForm');if(f)refreshForm(f)});
+// 알림 시각이 지나면 열어 둔 화면에도 반영한다. 입력 중일 때는 건드리지 않는다
+setInterval(()=>{if(!document.hidden&&mode==='read'&&active>=0&&!panel.contains(document.activeElement)&&!panel.querySelector('form'))sync()},30000);
+
+// 화면 키보드가 올라오면 보이는 영역에 앱 높이를 맞춘다. 도면만 다시 그리고 점검표는 그대로 둬서 입력 중인 칸이 포커스를 잃지 않는다
+const vv=window.visualViewport;let drawn='';
+function fitViewport(){
+  if(vv&&vv.scale<1.01){app.style.setProperty('--vv-h',vv.height+'px');app.style.setProperty('--vv-top',vv.offsetTop+'px')}
+  const cv=$('#cv'),box=cv.clientWidth+'x'+cv.clientHeight;if(box===drawn)return;drawn=box;
+  draw();revealLongName();
+  const el=document.activeElement;if(el?.matches('input,select')&&app.contains(el))el.scrollIntoView({block:'nearest'});
+}
+if(vv)app.style.setProperty('--vv-h',vv.height+'px');
+init();drawn=$('#cv').clientWidth+'x'+$('#cv').clientHeight;
+addEventListener('resize',fitViewport);vv?.addEventListener('resize',fitViewport);vv?.addEventListener('scroll',fitViewport);
+</script></html>
